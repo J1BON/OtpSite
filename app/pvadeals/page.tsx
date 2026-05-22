@@ -44,6 +44,15 @@ import {
   syncSelectedCountry,
   US_COUNTRY_CODE,
 } from "@/lib/country-list";
+import {
+  pickDefaultService,
+  readProviderLastServicePid,
+  resolveProviderCountry,
+  writeProviderLastCountry,
+  writeProviderLastServicePid,
+} from "@/lib/provider-country-prefs";
+
+const PROVIDER = "pvadeals" as const;
 
 /** Fallback client poll if SSE stream drops (server stream polls ~350ms). */
 const SMS_FALLBACK_POLL_MS = 1_500;
@@ -121,6 +130,14 @@ export default function HomePage() {
   const favoriteServiceIdsRef = useRef(favoriteServiceIds);
   const favoritesReadyRef = useRef(favoritesReady);
   const [countrySelectKey, setCountrySelectKey] = useState(0);
+  const userPickedCountryRef = useRef(false);
+  const prevServicePidRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (selectedService?.pid) {
+      writeProviderLastServicePid(PROVIDER, selectedService.pid);
+    }
+  }, [selectedService?.pid]);
 
   useEffect(() => {
     favoriteCountryCodesRef.current = favoriteCountryCodes;
@@ -197,11 +214,15 @@ export default function HomePage() {
         if (list.length > 0) {
           setSelectedService((prev) => {
             if (prev && list.some((s) => s.pid === prev.pid)) return prev;
-            const favIds = favoritesReadyRef.current
-              ? favoriteServiceIdsRef.current
-              : [];
-            const fav = list.find((s) => favIds.includes(s.pid));
-            return fav ?? list[0] ?? null;
+            return (
+              pickDefaultService(list, {
+                storedPid: readProviderLastServicePid(PROVIDER),
+                favoritePids: favoritesReadyRef.current
+                  ? favoriteServiceIdsRef.current
+                  : [],
+                nameHint: "triumph",
+              }) ?? null
+            );
           });
         }
 
@@ -381,11 +402,16 @@ export default function HomePage() {
         ? favoriteCountryCodesRef.current
         : [];
       const ordered = buildCountryList(normalized, favCodes);
-      setSelectedCountry((prev) =>
-        options?.keepSelection
-          ? syncSelectedCountry(prev, ordered)
-          : syncSelectedCountry("", ordered),
-      );
+      setSelectedCountry((prev) => {
+        const honorStored = userPickedCountryRef.current;
+        const next = options?.keepSelection
+          ? honorStored
+            ? syncSelectedCountry(prev, ordered)
+            : resolveProviderCountry(PROVIDER, prev, ordered, false)
+          : resolveProviderCountry(PROVIDER, prev, ordered, honorStored);
+        if (next) writeProviderLastCountry(PROVIDER, next);
+        return next;
+      });
     },
     [],
   );
@@ -466,27 +492,36 @@ export default function HomePage() {
   const selectedServicePid = selectedService?.pid ?? null;
 
   useEffect(() => {
-    setSelectedCountry((prev) =>
-      syncSelectedCountry(prev, countryOptions),
-    );
-  }, [countryOptions]);
-
-  useEffect(() => {
     if (!selectedServicePid) {
+      prevServicePidRef.current = null;
       setCountries([]);
       setSelectedCountry("");
       return;
     }
 
+    const serviceChanged =
+      prevServicePidRef.current != null &&
+      prevServicePidRef.current !== selectedServicePid;
+    prevServicePidRef.current = selectedServicePid;
+
     countryFetchGen.current += 1;
     countriesPidRef.current = selectedServicePid;
-    lastCountriesSnapshotRef.current = null;
-    setCountries([]);
-    setSelectedCountry("");
-    setCountrySelectKey((k) => k + 1);
-    resetOrder();
-    void loadCountries(selectedServicePid);
-  }, [selectedServicePid, loadCountries, resetOrder]);
+
+    if (serviceChanged) {
+      userPickedCountryRef.current = false;
+      lastCountriesSnapshotRef.current = null;
+      setCountries([]);
+      setSelectedCountry("");
+      setCountrySelectKey((k) => k + 1);
+      resetOrder();
+      void loadCountries(selectedServicePid);
+      return;
+    }
+
+    void loadCountries(selectedServicePid, {
+      quiet: countries.length > 0,
+    });
+  }, [selectedServicePid, loadCountries, resetOrder, countries.length]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -1306,7 +1341,10 @@ export default function HomePage() {
 
           {/* Country */}
           <div className="form-control w-full">
-            <label className="label flex-wrap gap-2 py-0 pb-2" htmlFor="country">
+            <label
+              className="label flex-wrap gap-2 py-0 pb-2"
+              htmlFor="pvadeals-country"
+            >
               <span className="label-text text-sm font-medium">Country</span>
               {selectedCountry && selectedCountry !== "*" && (
                 <span className="label-text-alt text-base-content/50">
@@ -1317,8 +1355,10 @@ export default function HomePage() {
             <div className="flex gap-1">
               <div className="relative min-w-0 flex-1">
               <select
-                key={`country-${selectedServicePid ?? "none"}-${countrySelectKey}`}
-                id="country"
+                key={`pvadeals-country-${selectedServicePid ?? "none"}-${countrySelectKey}`}
+                id="pvadeals-country"
+                name="pvadeals-country"
+                autoComplete="off"
                 className="select select-bordered w-full appearance-none rounded-xl border-base-300 bg-base-100 pr-10 text-base focus:outline-none focus:border-primary/40 disabled:opacity-50"
                 value={
                   countryOptions.some((c) => c.code === selectedCountry)
@@ -1331,7 +1371,12 @@ export default function HomePage() {
                   (loadingCountries && countryOptions.length === 0) ||
                   countryOptions.length === 0
                 }
-                onChange={(e) => setSelectedCountry(e.target.value)}
+                onChange={(e) => {
+                  const code = e.target.value;
+                  userPickedCountryRef.current = true;
+                  writeProviderLastCountry(PROVIDER, code);
+                  setSelectedCountry(code);
+                }}
               >
                 {loadingCountries && countryOptions.length === 0 && (
                   <option value="">Loading countries…</option>

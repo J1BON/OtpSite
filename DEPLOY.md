@@ -185,6 +185,8 @@ Windows shortcut: `start.bat` or `FIX-AND-START.bat` if present in your copy.
 
 ## 3. Deploy to Render (recommended)
 
+**Full Render walkthrough:** [docs/RENDER.md](./docs/RENDER.md) (copy-paste env checklist, webhook, Durain panel, cron, troubleshooting).
+
 Render runs a **long-lived Node server** — best fit for service caches, PvaDeals SMS stream, webhooks, and Durain panel sync.
 
 ### 3.1 Before deploy

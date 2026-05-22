@@ -117,6 +117,9 @@ export function syncSelectedCountry(
   current: string,
   ordered: CountryOption[],
 ): string {
-  if (current && countryCodeInList(current, ordered)) return current;
+  if (ordered.length === 0) return "";
+  if (current && countryCodeInList(current, ordered)) {
+    return normalizeCountryCode(current);
+  }
   return defaultCountryCode(ordered);
 }

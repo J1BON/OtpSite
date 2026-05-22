@@ -11,6 +11,7 @@ One site login, nav bar to switch providers.
 
 | File | Contents |
 |------|----------|
+| **[docs/RENDER.md](./docs/RENDER.md)** | **Render deploy guide** — web service, env vars, webhook, Durain panel, cron |
 | **[DEPLOY.md](./DEPLOY.md)** | Step-by-step env setup, local run, Render deploy, webhooks, cron, troubleshooting |
 | **[docs/PVADEALS-WEBHOOK.md](./docs/PVADEALS-WEBHOOK.md)** | Fast SMS: PvaDeals webhook URL, ngrok, secrets, troubleshooting |
 | **[.env.example](./.env.example)** | Copy-paste template with guided comments |
