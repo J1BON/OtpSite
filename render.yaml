@@ -1,0 +1,16 @@
+# Optional: Render Blueprint — import at https://dashboard.render.com/blueprints
+services:
+  - type: web
+    name: otp-j1bon
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/pvadeals/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PVADEALS_AUTO_SYNC_MINUTES
+        value: "30"
+      # Set secrets in the Render dashboard — see DEPLOY.md Section 3.3:
+      # SITE_AUTH_*, PVADEALS_API_KEY, DURIAN_* (if using /durain), CRON_SECRET (optional)

@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/pvadeals/cron/sync",
+      "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/durain/cron/sync",
+      "schedule": "30 */6 * * *"
+    }
+  ]
+}

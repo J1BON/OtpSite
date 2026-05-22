@@ -1,0 +1,44 @@
+{
+  "name": "otp-j1bon",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
+    "dev": "next dev",
+    "dev:fresh": "npm run clean && next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "sync-services": "node scripts/sync-services.mjs --force",
+    "sync-panel-projects": "node scripts/durian-auto-sync.mjs --force",
+    "durian-sync": "node scripts/durian-auto-sync.mjs",
+    "durian-sync:force": "node scripts/durian-auto-sync.mjs --force",
+    "panel-login": "node scripts/panel-login.mjs",
+    "export-panel-cookie": "node scripts/export-panel-cookie.mjs",
+    "verify-setup": "node scripts/verify-setup.mjs",
+    "verify-durain": "node scripts/verify-durain-setup.mjs",
+    "verify-all": "node scripts/verify-setup.mjs && node scripts/verify-durain-setup.mjs",
+    "preflight": "node scripts/start-preflight.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "daisyui": "^5.0.43",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "eslint": "^9.28.0",
+    "eslint-config-next": "^15.3.3",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3"
+  }
+}
